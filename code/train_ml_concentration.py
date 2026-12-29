@@ -138,7 +138,7 @@ def main(args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--seed", type=int, default=42)
     p.add_argument("--data_dir", type=str, default=None,
                    help="split dir (default data/concentration_split)")
     p.add_argument("--output_dir", type=str, default=None)

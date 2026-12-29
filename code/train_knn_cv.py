@@ -83,7 +83,7 @@ def main(args):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data_dir", type=str, default="data/preprocessed")
-    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--seed", type=int, default=42)
     p.add_argument("--k", type=int, default=5)
     p.add_argument("--out_dir", type=str, default="runs/ml")
     p.add_argument("--out_csv", type=str, default="runs/ml/knn_baseline_results.csv")

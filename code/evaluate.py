@@ -102,7 +102,7 @@ def evaluate():
         if seed == 42:
             mixtures(models)
     for name in (*ML, "KNN"):
-        seed = 1 if name == "KNN" else 123
+        seed = 42
         for fold, (_, ix) in cv(seed):
             m = joblib.load(R / "ml" / f"{name}_fold{fold}.joblib")
             record("S3", name, seed, fold, ix, y[ix], m.predict(feats[ix]))
@@ -119,7 +119,7 @@ def evaluate():
         for name in (*ML, "KNN"):
             m = joblib.load(R / "ml_concentration/models" / f"{name}_fold{fold}.joblib")
             pred = m.predict(test_features) if name == "KNN" else m.predict_proba(test_features).argmax(1)
-            record("S4", name, 1, fold, ix, yt, pred)
+            record("S4", name, 42, fold, ix, yt, pred)
 
     keys = ["table", "model", "seed", "fold"]
     df = pd.DataFrame(predictions, columns=keys+["array_index", "true_label", "pred_label"])
@@ -150,7 +150,7 @@ def evaluate():
     s5 = OUT / "S5.csv"
     eval_unseen_h2s.main(Namespace(model_dir="results/cnn_seed42", out_csv=s5, cpu=True))
     fresh = pd.read_csv(s5)
-    saved = pd.read_csv(R / "unseen_concentration/unseen_h2s_predictions.csv")
+    saved = pd.read_csv(R / "source_data/S5.csv")
     for col in ("source_csv", "window", "pred"):
         np.testing.assert_array_equal(fresh[col], saved[col])
     s4 = df[df.table == "S4"].merge(manifest, on="array_index", validate="many_to_one")

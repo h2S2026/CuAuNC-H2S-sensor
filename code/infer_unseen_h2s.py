@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import torch
 import torch.nn.functional as F
 
-from data_process import parse_preprocessing_args, align_time, remove_anomaly_10s_window, split_and_normalize
+from data_process import parse_preprocessing_args, preprocess_data
 from raw_io import read_csv
 from model import CNN1D
 
@@ -25,10 +25,8 @@ CLASS_NAMES = ["H2S", "CH4", "CO2", "AIR"]
 
 
 def recording_inputs(df, clusters, edge, all_air):
-    """Single-record inference uses the anomaly mask without the extra z-score filter."""
-    clean = remove_anomaly_10s_window(df, None, clusters, edge, z_filter=False)
-    periods = split_and_normalize(clean, all_air=all_air)
-    return np.asarray([align_time(p)["R(OHM)_detrended"].to_numpy() for p in periods],
+    periods = preprocess_data([df], [""], clusters, edge, all_air=all_air)
+    return np.asarray([p["R(OHM)_detrended"].to_numpy() for p in periods],
                       dtype=np.float32).reshape(-1, 500)
 
 

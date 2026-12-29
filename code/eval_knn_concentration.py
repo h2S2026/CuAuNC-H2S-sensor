@@ -60,7 +60,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data_dir", type=str, default="data/concentration_split",
                    help="dir with X_train/y_train/X_test/y_test .npy")
-    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--seed", type=int, default=42)
     p.add_argument("--k", type=int, default=5)
     p.add_argument("--out_csv", type=str,
                    default="runs/ml_concentration/knn_s4_refit.csv")

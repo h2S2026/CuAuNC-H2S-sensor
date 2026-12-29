@@ -28,13 +28,11 @@ def unseen_inputs(n_clusters, edge_sec, all_air):
     }
 
 
-def prepare_data(out, *, h2s, ch4, co2, air, mix, s4_h2s_edge, seed=42):
-    settings = dict(zip(GASES, (h2s, ch4, co2, air)))
+def prepare_data(out, *, n_clusters=4, edge_sec=0.2, seed=42):
     source = pd.read_csv("data/sample_map.csv")
     blocks = {}
     with TemporaryDirectory() as tmp:
         for group, frame in source.groupby("group"):
-            clusters, edge, all_air = mix if group in MIX else settings[group]
             windows = {}
             for file in frame.raw_csv.unique():
                 df = read_csv(file)
@@ -42,7 +40,7 @@ def prepare_data(out, *, h2s, ch4, co2, air, mix, s4_h2s_edge, seed=42):
                 single = Path(tmp) / "single.csv"
                 df.to_csv(single, index=False)
                 pd.testing.assert_frame_equal(read_csv(single), df, check_exact=True)
-                periods = preprocess_data([df], [file], clusters, edge, all_air=all_air)
+                periods = preprocess_data([df], [file], n_clusters, edge_sec, all_air=False)
                 for cycle, p in enumerate(periods, 1):
                     windows[file, cycle] = p["R(OHM)_detrended"].to_numpy()
             ordered = frame.sort_values("array_index")
@@ -62,7 +60,7 @@ def prepare_data(out, *, h2s, ch4, co2, air, mix, s4_h2s_edge, seed=42):
     y = np.repeat(np.arange(4), [len(blocks[g]) for g in GASES])
     save("preprocessed/X.npy", X, "data/preprocessed/X.npy")
     save("preprocessed/y.npy", y, "data/preprocessed/y.npy")
-    unseen = unseen_inputs(*h2s)
+    unseen = unseen_inputs(n_clusters, edge_sec, False)
     with np.load("data/preprocessed/unseen_h2s.npz") as saved:
         for key, value in unseen.items():
             np.testing.assert_array_equal(value, saved[key])
@@ -71,16 +69,7 @@ def prepare_data(out, *, h2s, ch4, co2, air, mix, s4_h2s_edge, seed=42):
         name = f"preprocessed_mixed/X_MIX_{group}.npy"
         save(name, blocks[group], Path("data") / name)
     target = out / ("s4" if seed == 42 else f"s4_seed{seed}")
-    h2s_rows = source[source.group == "H2S"].sort_values("array_index")
-    clusters, _, all_air = h2s
-    s4_h2s = np.empty_like(blocks["H2S"])
-    for file, rows in h2s_rows.groupby("raw_csv"):
-        periods = preprocess_data([read_csv(file)], [file], clusters, s4_h2s_edge,
-                                  all_air=all_air, drop_filtered=True)
-        for r in rows.itertuples():
-            s4_h2s[r.array_index] = periods[r.cycle-1]["R(OHM)_detrended"].to_numpy()
-    assert np.isfinite(s4_h2s).all()
-    split_s4(dict(blocks, H2S=s4_h2s), source, target, seed)
+    split_s4(blocks, source, target, seed)
     if seed == 42:
         for part in ("train", "test"):
             for key in (f"X_{part}", f"y_{part}", f"{part}_indices"):
@@ -93,26 +82,14 @@ def prepare_data(out, *, h2s, ch4, co2, air, mix, s4_h2s_edge, seed=42):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for gas in (*GASES, "MIX"):
-        parser.add_argument("--" + gas.lower(), required=True, nargs=3,
-                            metavar=("CLUSTERS", "SECONDS", "SKIP_DETREND"))
-    parser.add_argument("--s4-h2s-edge", type=float, required=True)
+    parser.add_argument("--n_clusters", type=int, default=4)
+    parser.add_argument("--edge_sec", type=float, default=0.2)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out", type=Path, default=Path("runs/data"))
-    args = vars(parser.parse_args())
-    for gas in (*GASES, "MIX"):
-        key = gas.lower()
-        count, edge, skip = args[key]
-        try:
-            count, edge = int(count), float(edge)
-        except ValueError:
-            parser.error(f"Invalid numeric settings for {gas}")
-        if count < 1 or not np.isfinite(edge) or edge < 0 or skip not in ("0", "1"):
-            parser.error(f"Invalid preprocessing settings for {gas}")
-        args[key] = (count, edge, skip == "1")
-    if not np.isfinite(args["s4_h2s_edge"]) or args["s4_h2s_edge"] < 0:
-        parser.error("Invalid S4 half-window")
-    prepare_data(**args)
+    args = parser.parse_args()
+    if args.n_clusters < 1 or not np.isfinite(args.edge_sec) or args.edge_sec < 0:
+        parser.error("Expected a positive cluster count and a finite nonnegative half-window")
+    prepare_data(**vars(args))
 
 
 if __name__ == "__main__":

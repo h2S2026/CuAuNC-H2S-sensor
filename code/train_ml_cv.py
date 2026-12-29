@@ -139,7 +139,7 @@ def main(args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--seed", type=int, default=123)
+    p.add_argument("--seed", type=int, default=42)
     p.add_argument("--data_dir", type=str, default="data/preprocessed")
     p.add_argument("--out_dir", type=str, default="runs/ml")
     p.add_argument("--out_csv", type=str, default="runs/ml/baseline_summary.csv")

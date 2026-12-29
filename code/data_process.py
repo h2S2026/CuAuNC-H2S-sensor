@@ -11,9 +11,9 @@ from raw_io import read_csv
 
 
 def parse_preprocessing_args(parser):
-    parser.add_argument("--n_clusters", type=int, required=True, help="K-means clusters")
-    parser.add_argument("--edge_sec", type=float, required=True, help="Half-window in seconds")
-    parser.add_argument("--all_air", type=int, choices=(0, 1), required=True,
+    parser.add_argument("--n_clusters", type=int, default=4, help="K-means clusters")
+    parser.add_argument("--edge_sec", type=float, default=0.2, help="Half-window in seconds")
+    parser.add_argument("--all_air", type=int, choices=(0, 1), default=0,
                         help="0: detrend, 1: skip detrending")
     args = parser.parse_args()
     if args.n_clusters < 1 or not np.isfinite(args.edge_sec) or args.edge_sec < 0:
@@ -118,11 +118,12 @@ def remove_anomaly_10s_window(df, file, n_clusters, edge_sec, *, z_filter=True):
     return df.reset_index(drop=True)[['TIME(S)', 'R(OHM)']]
 
 
-def preprocess_data(dfs, csv_files, n_clusters, edge_sec, period_length=20, time_length=500, *, all_air, drop_filtered=False):
+def preprocess_data(dfs, csv_files, n_clusters, edge_sec, period_length=20, time_length=500, *, all_air, drop_filtered=True):
     all_periods = []
     for df, file in zip(dfs, csv_files):
         file = file.split('/')[-1]
-        df = remove_anomaly_10s_window(df, file, n_clusters, edge_sec=edge_sec)
+        clusters = min(n_clusters, df["R(OHM)"].diff().abs().fillna(0).nunique())
+        df = remove_anomaly_10s_window(df, file, clusters, edge_sec=edge_sec)
         if drop_filtered:
             df = df.dropna(subset=["R(OHM)"]).reset_index(drop=True)
         periods = split_and_normalize(df, period_length, all_air=all_air)

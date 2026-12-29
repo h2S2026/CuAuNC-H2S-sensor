@@ -27,11 +27,11 @@ Models and metrics are saved to `runs/`.
 ```sh
 # Five-fold cross-validation
 python code/train_cnn_cv.py --seed 42
-python code/train_ml_cv.py --seed 123
-python code/train_knn_cv.py --seed 1
+python code/train_ml_cv.py --seed 42
+python code/train_knn_cv.py --seed 42
 
 # Evaluate on held-out concentrations
 python code/train_cnn_concentration.py --seed 42
-python code/train_ml_concentration.py --seed 1
-python code/eval_knn_concentration.py --seed 1
+python code/train_ml_concentration.py --seed 42
+python code/eval_knn_concentration.py --seed 42
 ```
